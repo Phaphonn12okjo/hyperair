@@ -1,7 +1,7 @@
 import { statusStyle } from "../utils/air";
 import { Menu } from "lucide-react";
 
-export default function Header({ status, onToggleSidebar = () => {} }) {
+export default function Header({ onToggleSidebar = () => {} }) {
   return (
     <header className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3 lg:px-6 lg:py-4">
       <div className="flex items-center gap-3">
@@ -15,15 +15,15 @@ export default function Header({ status, onToggleSidebar = () => {} }) {
         </button>
         <div>
           <h1 className="text-xl lg:text-2xl font-semibold text-gray-900">
-            Dashboard
+            HyperAir
           </h1>
           <p className="hidden sm:block text-sm text-gray-500">
-            Live monitoring of PM2.5, temperature & humidity
+            Air Quality Monitoring System
           </p>
         </div>
       </div>
       <div className="flex items-center gap-3">
-        <span className={statusStyle(status)}>{status}</span>
+        <span className="text-sm text-gray-500">Welcome!</span>
       </div>
     </header>
   );
