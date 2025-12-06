@@ -10,9 +10,22 @@ export default function Sparkline({ points = [], width = 140, height = 40 }) {
       return `${i === 0 ? "M" : "L"}${x.toFixed(2)},${y.toFixed(2)}`;
     })
     .join(" ");
+  
   return (
     <svg width={width} height={height} className="overflow-visible">
-      <path d={d} fill="none" strokeWidth={2} stroke="#111827" opacity={0.9} />
+      <defs>
+        <linearGradient id="sparkGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#111827" stopOpacity="0.8" />
+          <stop offset="100%" stopColor="#111827" stopOpacity="0.3" />
+        </linearGradient>
+      </defs>
+      <path 
+        d={d} 
+        fill="none" 
+        strokeWidth={2} 
+        stroke="url(#sparkGradient)"
+        className="transition-all duration-500"
+      />
     </svg>
   );
 }

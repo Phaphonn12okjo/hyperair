@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Thermometer, Droplets, Wind, Download } from 'lucide-react';
 import { MetricCard } from '../components';
-import { pmToStatus } from '../utils/air';
-import { Thermometer, Droplets, Wind } from 'lucide-react';
+import { pmToStatus, statusStyle } from '../utils/air';
 
 export default function Dashboard() {
-  // State (replace with your real-time API data)
   const [telemetry, setTelemetry] = useState({
     ts: Date.now(),
     temperature: 26.8,
@@ -12,14 +11,12 @@ export default function Dashboard() {
     pm25: 18.4,
   });
 
-  // History buffers for sparklines
   const [pmHist, setPmHist] = useState([16, 18, 17, 19, 18, 17, 18, 21, 20]);
   const [tHist, setTHist] = useState([26.3, 26.4, 26.5, 26.7, 26.6, 26.9, 26.8, 26.8, 26.9]);
   const [hHist, setHHist] = useState([61, 61.5, 62, 62.2, 62.4, 62.1, 62.3, 62.5, 62.3]);
 
   const status = useMemo(() => pmToStatus(telemetry.pm25), [telemetry.pm25]);
 
-  // Demo updater (remove when wired to API)
   useEffect(() => {
     const id = setInterval(() => {
       setTelemetry((prev) => {
@@ -39,9 +36,8 @@ export default function Dashboard() {
   }, []);
 
   return (
-    <div className="grid flex-1 grid-cols-1 gap-6 p-4 sm:p-6 xl:grid-cols-12">
-      {/* Summary cards */}
-      <div className="xl:col-span-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="p-4 sm:p-6 space-y-6 animate-fadeIn">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <MetricCard
           label="Temperature"
           value={telemetry.temperature}
@@ -68,51 +64,45 @@ export default function Dashboard() {
         />
       </div>
 
-      {/* Table */}
-      <div className="xl:col-span-12">
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <h3 className="text-lg font-semibold text-gray-900">Recent Readings</h3>
-            <button className="w-full sm:w-auto rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm hover:bg-gray-50">
-              Export CSV
-            </button>
-          </div>
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="text-gray-500">
-                <tr>
-                  <th className="py-2 pr-6">Timestamp</th>
-                  <th className="py-2 pr-6">Temperature (°C)</th>
-                  <th className="py-2 pr-6">Humidity (%)</th>
-                  <th className="py-2 pr-6">PM2.5 (µg/m³)</th>
-                  <th className="py-2 pr-6">Status</th>
+      <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm hover:shadow-md transition-all duration-300">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h3 className="text-lg font-semibold text-gray-900">Recent Readings</h3>
+        </div>
+        <div className="mt-4 overflow-x-auto">
+          <table className="min-w-full text-left text-sm">
+            <thead className="text-gray-500 border-b border-gray-200">
+              <tr>
+                <th className="py-3 pr-6 font-medium">Timestamp</th>
+                <th className="py-3 pr-6 font-medium">Temperature (°C)</th>
+                <th className="py-3 pr-6 font-medium">Humidity (%)</th>
+                <th className="py-3 pr-6 font-medium">PM2.5 (µg/m³)</th>
+                <th className="py-3 pr-6 font-medium">Status</th>
+              </tr>
+            </thead>
+            <tbody className="text-gray-800">
+              {[...Array(8)].map((_, i) => (
+                <tr key={i} className="border-t border-gray-100 hover:bg-gray-50 transition-colors duration-200">
+                  <td className="py-3 pr-6">
+                    {new Date(telemetry.ts - i * 15000).toLocaleTimeString()}
+                  </td>
+                  <td className="py-3 pr-6 font-medium">
+                    {(telemetry.temperature + (i % 3 - 1) * 0.1).toFixed(1)}
+                  </td>
+                  <td className="py-3 pr-6 font-medium">
+                    {(telemetry.humidity + (i % 3 - 1) * 0.3).toFixed(1)}
+                  </td>
+                  <td className="py-3 pr-6 font-medium">
+                    {(telemetry.pm25 + (i % 3 - 1) * 1.1).toFixed(1)}
+                  </td>
+                  <td className="py-3 pr-6">
+                    <span className={statusStyle(status)}>
+                      {status}
+                    </span>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="text-gray-800">
-                {[...Array(8)].map((_, i) => (
-                  <tr key={i} className="border-t border-gray-100">
-                    <td className="py-2 pr-6">
-                      {new Date(telemetry.ts - i * 15000).toLocaleTimeString()}
-                    </td>
-                    <td className="py-2 pr-6">
-                      {(telemetry.temperature + (i % 3 - 1) * 0.1).toFixed(1)}
-                    </td>
-                    <td className="py-2 pr-6">
-                      {(telemetry.humidity + (i % 3 - 1) * 0.3).toFixed(1)}
-                    </td>
-                    <td className="py-2 pr-6">
-                      {(telemetry.pm25 + (i % 3 - 1) * 1.1).toFixed(1)}
-                    </td>
-                    <td className="py-2 pr-6">
-                      <span className="px-3 py-1 rounded-full text-sm font-medium border bg-gray-50 text-gray-700 border-gray-200">
-                        {status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

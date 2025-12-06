@@ -9,7 +9,7 @@ export function pmToStatus(pm25) {
 }
 
 export function statusStyle(status) {
-  const base = "px-3 py-1 rounded-full text-sm font-medium border";
+  const base = "px-3 py-1 rounded-full text-sm font-medium border transition-all duration-300";
   switch (status) {
     case "Good":
       return `${base} bg-emerald-50 text-emerald-700 border-emerald-200`;
