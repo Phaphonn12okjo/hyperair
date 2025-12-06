@@ -1,39 +1,50 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Thermometer, Droplets, Wind, Download } from 'lucide-react';
+import { Thermometer, Droplets, Wind } from 'lucide-react';
 import { MetricCard } from '../components';
 import { pmToStatus, statusStyle } from '../utils/air';
+import { useWebSocket } from '../hooks/useWebSocket'; // Make sure this path is correct
+
+const WS_URL = 'ws://localhost:1880/ws/telemetry';
 
 export default function Dashboard() {
+  const { data: realtimeData } = useWebSocket(WS_URL);
+
   const [telemetry, setTelemetry] = useState({
     ts: Date.now(),
-    temperature: 26.8,
-    humidity: 62.3,
-    pm25: 18.4,
+    temperature: 0,
+    humidity: 0,
+    pm25: 0,
   });
 
-  const [pmHist, setPmHist] = useState([16, 18, 17, 19, 18, 17, 18, 21, 20]);
-  const [tHist, setTHist] = useState([26.3, 26.4, 26.5, 26.7, 26.6, 26.9, 26.8, 26.8, 26.9]);
-  const [hHist, setHHist] = useState([61, 61.5, 62, 62.2, 62.4, 62.1, 62.3, 62.5, 62.3]);
+  // History for sparklines
+  const [pmHist, setPmHist] = useState([]);
+  const [tHist, setTHist] = useState([]);
+  const [hHist, setHHist] = useState([]);
+  const [readingLog, setReadingLog] = useState([]); // For the table
 
   const status = useMemo(() => pmToStatus(telemetry.pm25), [telemetry.pm25]);
 
+  // Update state when WebSocket receives data
   useEffect(() => {
-    const id = setInterval(() => {
-      setTelemetry((prev) => {
-        const n = {
-          ts: Date.now(),
-          temperature: +(prev.temperature + (Math.random() - 0.5) * 0.2).toFixed(1),
-          humidity: +(prev.humidity + (Math.random() - 0.5) * 0.4).toFixed(1),
-          pm25: +(prev.pm25 + (Math.random() - 0.5) * 2).toFixed(1),
-        };
-        setPmHist((h) => [...h.slice(-39), n.pm25]);
-        setTHist((h) => [...h.slice(-39), n.temperature]);
-        setHHist((h) => [...h.slice(-39), n.humidity]);
-        return n;
-      });
-    }, 3000);
-    return () => clearInterval(id);
-  }, []);
+    if (realtimeData) {
+      const newReading = {
+        ts: realtimeData.ts || Date.now(),
+        temperature: Number(realtimeData.temperature),
+        humidity: Number(realtimeData.humidity),
+        pm25: Number(realtimeData.pm25),
+      };
+
+      setTelemetry(newReading);
+
+      // Update Sparklines (Keep last 20 points)
+      setPmHist(prev => [...prev.slice(-19), newReading.pm25]);
+      setTHist(prev => [...prev.slice(-19), newReading.temperature]);
+      setHHist(prev => [...prev.slice(-19), newReading.humidity]);
+
+      // Update Table (Keep last 8 rows)
+      setReadingLog(prev => [newReading, ...prev].slice(0, 8));
+    }
+  }, [realtimeData]);
 
   return (
     <div className="p-4 sm:p-6 space-y-6 animate-fadeIn">
@@ -66,7 +77,7 @@ export default function Dashboard() {
 
       <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm hover:shadow-md transition-all duration-300">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="text-lg font-semibold text-gray-900">Recent Readings</h3>
+          <h3 className="text-lg font-semibold text-gray-900">Recent Live Readings</h3>
         </div>
         <div className="mt-4 overflow-x-auto">
           <table className="min-w-full text-left text-sm">
@@ -80,27 +91,24 @@ export default function Dashboard() {
               </tr>
             </thead>
             <tbody className="text-gray-800">
-              {[...Array(8)].map((_, i) => (
+              {readingLog.map((row, i) => (
                 <tr key={i} className="border-t border-gray-100 hover:bg-gray-50 transition-colors duration-200">
                   <td className="py-3 pr-6">
-                    {new Date(telemetry.ts - i * 15000).toLocaleTimeString()}
+                    {new Date(row.ts).toLocaleTimeString()}
                   </td>
-                  <td className="py-3 pr-6 font-medium">
-                    {(telemetry.temperature + (i % 3 - 1) * 0.1).toFixed(1)}
-                  </td>
-                  <td className="py-3 pr-6 font-medium">
-                    {(telemetry.humidity + (i % 3 - 1) * 0.3).toFixed(1)}
-                  </td>
-                  <td className="py-3 pr-6 font-medium">
-                    {(telemetry.pm25 + (i % 3 - 1) * 1.1).toFixed(1)}
-                  </td>
+                  <td className="py-3 pr-6 font-medium">{row.temperature}</td>
+                  <td className="py-3 pr-6 font-medium">{row.humidity}</td>
+                  <td className="py-3 pr-6 font-medium">{row.pm25}</td>
                   <td className="py-3 pr-6">
-                    <span className={statusStyle(status)}>
-                      {status}
+                    <span className={statusStyle(pmToStatus(row.pm25))}>
+                      {pmToStatus(row.pm25)}
                     </span>
                   </td>
                 </tr>
               ))}
+              {readingLog.length === 0 && (
+                <tr><td colSpan="5" className="py-4 text-center text-gray-400">Waiting for live data...</td></tr>
+              )}
             </tbody>
           </table>
         </div>
